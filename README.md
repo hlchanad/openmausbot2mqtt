@@ -21,6 +21,6 @@ The bridge requires a working MQTT connection to report availability and cannot 
 
 ## Development
 
-Run `npm ci` and `npm test` with Node 24. Vitest runs unit tests and end-to-end tests against a local ephemeral MQTT broker and a mock CLI; these tests do not connect to a real OpenMausBot instance or Home Assistant. The CLI dependency is pinned to the server version observed during the proof of concept. Compatibility with other versions and the optional Home Assistant app wrapper remain to be verified.
+Run `npm ci` and `npm test` with Node 24. `npm run test:coverage` measures source coverage across the test runner and bridge subprocess, and enforces 90% line, statement and function coverage; branch coverage is reported separately. Vitest runs unit tests and end-to-end tests against a local ephemeral MQTT broker and a mock CLI; these tests do not connect to a real OpenMausBot instance or Home Assistant. The CLI dependency is pinned to the server version observed during the proof of concept. Compatibility with other versions and the optional Home Assistant app wrapper remain to be verified.
 
 Run `npm run check` before committing to run TypeScript checks on the JavaScript, ESLint, Prettier verification, and tests. `npm run format` applies formatting. `npm ci` installs the Husky pre-commit hook locally; CI runs the same checks and builds the container image. Node 24 is required.

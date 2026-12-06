@@ -49,11 +49,19 @@ let previous = new Set();
 let polling = false;
 /** @param {string} topic @param {string} message @returns {Promise<void>} */
 const publish = (topic, message) =>
-  new Promise((resolve, reject) =>
-    client.publish(topic, message, { qos: 1, retain: true }, (error) =>
-      error ? reject(error) : resolve(),
-    ),
-  );
+  new Promise((resolve, reject) => {
+    const deadline = setTimeout(() => {
+      client.stream.destroy(
+        new Error("MQTT publish acknowledgement timed out"),
+      );
+      reject(new Error("MQTT publish acknowledgement timed out"));
+    }, 15000);
+    client.publish(topic, message, { qos: 1, retain: true }, (error) => {
+      clearTimeout(deadline);
+      if (error) reject(error);
+      else resolve();
+    });
+  });
 async function poll() {
   if (polling || !client.connected) return;
   polling = true;

@@ -1,13 +1,13 @@
 # OpenMausBot to MQTT (proof of concept)
 
-Polls the OpenMausBot 0.1.192 CLI and publishes bot status to MQTT. This is an early proof of concept: it has not yet been tested against a remote OpenMausBot instance, a real broker, or Home Assistant. It does not publish task titles or conversations. Bot names and IDs are published, so restrict broker access appropriately.
+Polls the OpenMausBot 0.1.192 CLI and publishes bot status to MQTT. This is an experimental proof of concept. It has been tested with OpenMausBot 0.1.192, a remote MQTT broker, and Home Assistant discovery in one environment; it is not yet production-ready. It does not publish task titles or conversations. Bot names and IDs are published, so restrict broker access appropriately.
 
 ## Setup
 
 1. Obtain a dedicated OpenMausBot token using the [0.1.192 CLI instructions](https://github.com/milind-soni/OpenMausBot/blob/v0.1.192/docs/headless-cli.md). Store it in `secrets/omb_token`; do not commit it. A client-scoped token can provide bot activity but cannot necessarily read paused states. When paused states are unavailable, the bridge publishes the CLI-reported state with `paused_state_known: false`; a bot reported idle or working may actually be paused. Home Assistant labels these states with “pause unknown”. Test the token's permissions before deploying. The available scopes may grant more than read access; protect and revoke the token accordingly.
 2. Put the MQTT password in `secrets/mqtt_password` and ensure both files are readable by the container's non-root user (UID 1000). Restrict access on the host. For a broker without authentication create an empty password file and omit `MQTT_USERNAME`.
 3. Create a local `.env` file with `OMB_URL`, `MQTT_URL` (for example `mqtt://broker:1883`), optionally `MQTT_USERNAME`, and `HA_DISCOVERY=true` if desired. Use a URL reachable from the bridge container, not the server's loopback address. Use TLS where required (`mqtts://`); the CLI's server address must match the address used to create its token.
-4. Run `docker compose up --build -d` and check `docker compose logs bridge`. No deployment has been performed by this project.
+4. Run `docker compose up --build -d` and check `docker compose logs bridge`. Check that source and bridge availability are online.
 
 The compose example uses local file-backed secrets. Docker Compose mounts may preserve host ownership, so check readability on the target NAS. The image runs as UID 1000.
 

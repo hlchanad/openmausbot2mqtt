@@ -1,0 +1,32 @@
+{
+  "name": "openmausbot2mqtt",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm test",
+    "prepare": "node .husky/install.mjs"
+  },
+  "dependencies": {
+    "mqtt": "5.14.1",
+    "openmausbot": "0.1.192"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.11",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
+    "husky": "^9.1.7",
+    "prettier": "^3.10.2",
+    "typescript": "^7.0.2"
+  }
+}

@@ -1,0 +1,19 @@
+services:
+  bridge:
+    build: .
+    restart: unless-stopped
+    environment:
+      OMB_URL: ${OMB_URL:?Set OMB_URL}
+      OMB_TOKEN_FILE: /run/secrets/omb_token
+      MQTT_URL: ${MQTT_URL:?Set MQTT_URL}
+      MQTT_USERNAME: ${MQTT_USERNAME:-}
+      MQTT_PASSWORD_FILE: /run/secrets/mqtt_password
+      HA_DISCOVERY: ${HA_DISCOVERY:-false}
+    secrets:
+      - omb_token
+      - mqtt_password
+secrets:
+  omb_token:
+    file: ./secrets/omb_token
+  mqtt_password:
+    file: ./secrets/mqtt_password

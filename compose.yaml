@@ -9,6 +9,10 @@ services:
       MQTT_USERNAME: ${MQTT_USERNAME:-}
       MQTT_PASSWORD_FILE: /run/secrets/mqtt_password
       HA_DISCOVERY: ${HA_DISCOVERY:-false}
+      HA_PREFIX: ${HA_PREFIX:-homeassistant}
+      MQTT_PREFIX: ${MQTT_PREFIX:-openmausbot}
+      BRIDGE_ID: ${BRIDGE_ID:-openmausbot}
+      POLL_SECONDS: ${POLL_SECONDS:-30}
     secrets:
       - omb_token
       - mqtt_password

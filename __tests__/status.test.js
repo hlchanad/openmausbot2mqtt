@@ -44,3 +44,16 @@ test("rejects duplicate IDs", () =>
       }),
     ),
   ));
+test("rejects a missing bot list", () =>
+  assert.throws(() => parseStatus('{"pausedKnown":true}')));
+test("rejects invalid bot fields", () => {
+  for (const bot of [
+    { id: "bad/id", name: "Bot", state: "idle" },
+    { id: "ok", name: null, state: "idle" },
+    { id: "ok", name: "Bot", state: null },
+  ]) {
+    assert.throws(() =>
+      parseStatus(JSON.stringify({ pausedKnown: true, bots: [bot] })),
+    );
+  }
+});

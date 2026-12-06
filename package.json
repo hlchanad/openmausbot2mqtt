@@ -12,7 +12,7 @@
     "format:check": "prettier --check .",
     "check": "npm run typecheck && npm run lint && npm run format:check && npm run test:coverage",
     "prepare": "node .husky/install.mjs",
-    "test:coverage": "c8 --all --include 'src/**/*.js' --reporter=text --reporter=lcov --check-coverage --lines 90 --statements 90 --functions 90 vitest run"
+    "test:coverage": "c8 --all --include 'src/**/*.js' --reporter=text --reporter=lcov --check-coverage --lines 90 --statements 90 --functions 90 --branches 80 vitest run"
   },
   "dependencies": {
     "mqtt": "5.14.1",

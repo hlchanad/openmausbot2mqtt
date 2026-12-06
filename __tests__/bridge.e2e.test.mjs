@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { Aedes } from "aedes";
 import { createServer } from "node:net";
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { mkdtemp, rm, writeFile, chmod } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -108,7 +108,11 @@ test("publishes discovery, status changes and offline availability when source f
       messages.get(source) === "online" &&
       JSON.parse(messages.get(state)).state === "idle",
   );
-}, 30000);
+  await setStatus({ pausedKnown: false, bots: [] });
+  await waitFor(
+    () => messages.get(state) === "" && messages.get(discovery) === "",
+  );
+}, 35000);
 
 test("graceful shutdown publishes bridge offline", async () => {
   const availability = `${base}/availability`;
@@ -117,4 +121,13 @@ test("graceful shutdown publishes bridge offline", async () => {
   bridge.kill("SIGTERM");
   await exited;
   await waitFor(() => messages.get(availability) === "offline");
+});
+
+test("rejects missing required configuration", () => {
+  const result = spawnSync(process.execPath, ["src/index.js"], {
+    env: { PATH: process.env.PATH },
+    encoding: "utf8",
+  });
+  expect(result.status).not.toBe(0);
+  expect(result.stderr).toContain("Invalid or missing configuration");
 });

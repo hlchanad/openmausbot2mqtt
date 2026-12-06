@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { once } from "node:events";
 import mqtt from "mqtt";
 
-let broker, server, observer, bridge, dir;
+let broker, server, observer, bridge, dir, brokerUrl;
 let messages;
 const base = "test-bridge/example";
 
@@ -31,7 +31,10 @@ const fixture = (state) => ({
 beforeEach(async () => {
   messages = new Map();
   dir = await mkdtemp(join(tmpdir(), "omb-e2e-"));
-  await writeFile(join(dir, "openmausbot"), '#!/bin/sh\ncat "$MOCK_STATUS"\n');
+  await writeFile(
+    join(dir, "openmausbot"),
+    '#!/bin/sh\nif [ "$1" = messages ]; then cat "$MOCK_MESSAGES"; else cat "$MOCK_STATUS"; fi\n',
+  );
   await chmod(join(dir, "openmausbot"), 0o755);
   await setStatus(fixture("idle"));
   broker = await Aedes.createBroker();
@@ -39,6 +42,7 @@ beforeEach(async () => {
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
   const url = `mqtt://127.0.0.1:${server.address().port}`;
+  brokerUrl = url;
   observer = mqtt.connect(url);
   await once(observer, "connect");
   observer.on("message", (topic, payload) =>
@@ -129,5 +133,71 @@ test("rejects missing required configuration", () => {
     encoding: "utf8",
   });
   expect(result.status).not.toBe(0);
-  expect(result.stderr).toContain("Invalid or missing configuration");
+  expect(result.stderr).toContain("Missing configuration: OMB_URL");
+});
+
+test("opt-in recent messages publish truncated bot text without retaining it", async () => {
+  await writeFile(
+    join(dir, "messages.json"),
+    JSON.stringify({
+      messages: [
+        {
+          id: "message-1",
+          at: 1000,
+          role: "bot",
+          kind: "text",
+          text: "hello world",
+        },
+      ],
+    }),
+  );
+  const child = spawn(process.execPath, ["src/index.js"], {
+    env: {
+      ...process.env,
+      PATH: `${dir}:${process.env.PATH}`,
+      MOCK_STATUS: join(dir, "status.json"),
+      MOCK_MESSAGES: join(dir, "messages.json"),
+      OMB_URL: "http://127.0.0.1:8799",
+      OMB_TOKEN_FILE: join(dir, "token"),
+      MQTT_URL: brokerUrl,
+      MQTT_USERNAME: "",
+      MQTT_PASSWORD_FILE: "",
+      MQTT_PREFIX: "test-bridge",
+      BRIDGE_ID: "messages",
+      POLL_SECONDS: "5",
+      HA_DISCOVERY: "true",
+      RECENT_MESSAGE_ENABLED: "true",
+      RECENT_MESSAGE_MAX_CHARACTERS: "5",
+    },
+    stdio: "ignore",
+  });
+  try {
+    const topic = "test-bridge/messages/bot/bot-1/recent-message";
+    await waitFor(() => messages.has(topic));
+    expect(JSON.parse(messages.get(topic))).toMatchObject({
+      bot_id: "bot-1",
+      text: "hello",
+      truncated: true,
+      message_id: "message-1",
+    });
+    await waitFor(() =>
+      messages.has("homeassistant/sensor/messages_bot-1_recent_message/config"),
+    );
+    const late = mqtt.connect(brokerUrl);
+    await once(late, "connect");
+    let received = false;
+    late.on("message", () => {
+      received = true;
+    });
+    await new Promise((resolve, reject) =>
+      late.subscribe(topic, (err) => (err ? reject(err) : resolve())),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(received).toBe(false);
+    await late.endAsync(true);
+  } finally {
+    const exited = once(child, "exit");
+    child.kill("SIGTERM");
+    await exited;
+  }
 });

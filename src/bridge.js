@@ -19,7 +19,7 @@ export function createBridge(config, source, publish, connected) {
   const providers = [
     createStatusProvider(context),
     createMessageProvider(context),
-  ].filter((provider) => provider.enabled);
+  ];
   const running = new Set();
   /** @param {typeof providers[number]} provider */
   async function poll(provider) {

@@ -23,7 +23,9 @@ test("a message failure marks only the message provider offline", async () => {
   const bridge = createBridge(loadConfig(env), source, publish, () => true);
   const error = vi.spyOn(console, "error").mockImplementation(() => {});
   try {
-    await Promise.all(bridge.providers.map((p) => bridge.poll(p)));
+    await Promise.all(
+      bridge.providers.filter((p) => p.enabled).map((p) => bridge.poll(p)),
+    );
     expect(publish).toHaveBeenCalledWith(
       "openmausbot/openmausbot/provider/recent-message/availability",
       "offline",
@@ -48,7 +50,9 @@ test("disabled message provider never reads messages", async () => {
     vi.fn().mockResolvedValue(undefined),
     () => true,
   );
-  await Promise.all(bridge.providers.map((p) => bridge.poll(p)));
+  await Promise.all(
+    bridge.providers.filter((p) => p.enabled).map((p) => bridge.poll(p)),
+  );
   expect(source.messages).not.toHaveBeenCalled();
 });
 test("message provider respects bot allowlist", async () => {
@@ -66,6 +70,8 @@ test("message provider respects bot allowlist", async () => {
     vi.fn().mockResolvedValue(undefined),
     () => true,
   );
-  await Promise.all(bridge.providers.map((p) => bridge.poll(p)));
+  await Promise.all(
+    bridge.providers.filter((p) => p.enabled).map((p) => bridge.poll(p)),
+  );
   expect(source.messages).not.toHaveBeenCalled();
 });

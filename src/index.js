@@ -36,15 +36,19 @@ client.on("connect", async () => {
       await publish(provider.availability, "offline");
     await publish(bridge.availability, "online");
     await Promise.all(
-      bridge.providers.map((provider) => bridge.poll(provider)),
+      bridge.providers
+        .filter((provider) => provider.enabled)
+        .map((provider) => bridge.poll(provider)),
     );
   } catch {
     console.error("MQTT startup failed");
   }
 });
-const timers = bridge.providers.map((provider) =>
-  setInterval(() => void bridge.poll(provider), provider.interval * 1000),
-);
+const timers = bridge.providers
+  .filter((provider) => provider.enabled)
+  .map((provider) =>
+    setInterval(() => void bridge.poll(provider), provider.interval * 1000),
+  );
 async function shutdown() {
   timers.forEach(clearInterval);
   if (client.connected)
